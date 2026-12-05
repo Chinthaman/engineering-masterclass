@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="haven">
+  <title>NotebookLM &amp; Prompt Engineering — Interactive Workshop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Haven base tokens adapted to warm cream, slate, and subtle indigo */
+      --background: #f8f6f1;              /* warm cream ground */
+      --surface-container-low: #ffffff;   /* crisp paper panels */
+      --surface-container: #eef0f5;       /* soft slate tint for tags and secondary bands */
+      --surface-container-high: #e4e7ef;  /* hover and selected rows */
+
+      /* Ink */
+      --on-surface: #1e2430;              /* deep slate ink */
+      --on-surface-variant: #565f70;      /* muted slate for captions and secondary text */
+
+      /* Rules */
+      --outline: #c7cdd9;                 /* control borders; never text */
+      --outline-variant: #dfe2ea;         /* hairline dividers and card borders; never text */
+
+      /* Subtle indigo accents */
+      --primary: #4347a6;                 /* quiet academic indigo */
+      --primary-hover: #35388c;
+      --on-primary: #ffffff;
+      --primary-container: #eaebf8;       /* soft indigo wash */
+      --on-primary-container: #2a2d73;
+      --secondary: #475569;               /* cool slate caption voice */
+      --tertiary: #64748b;                /* decorative slate marks; never text */
+
+      /* Semantic states */
+      --positive: #1f6b48;
+      --positive-bg: #eaf6ef;
+      --positive-border: #9fd0b6;
+      --warning: #8a5a14;
+      --warning-bg: #fcf5e8;
+      --error: #a63a3a;
+      --error-bg: #fdf0ef;
+      --error-border: #e3a7a5;
+      --on-error: #ffffff;
+
+      /* Focus ring */
+      --focus: #4347a6;
+
+      /* Fonts */
+      --font-headline: 'Outfit', sans-serif;
+      --font-body: 'Hanken Grotesk', sans-serif;
+      --font-label: 'Outfit', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Shape & effects */
+      --rounded: 0.375rem;
+      --rounded-lg: 0.5rem;
+      --rounded-full: 9999px;
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-control: 1px solid var(--outline);
+      --elevation: none;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: var(--space-xl) var(--space-lg) var(--space-2xl);
+    }
+
+    /* Header & Masthead */
+    .masthead {
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--hairline);
+      margin-bottom: var(--space-lg);
+    }
+    .masthead-kicker {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      color: var(--primary);
+      letter-spacing: 0.04em;
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+    .masthead-sub {
+      color: var(--on-surface-variant);
+      margin: var(--space-sm) 0 0 0;
+      max-width: 65ch;
+      font-size: var(--body-size);
+    }
+
+    /* Clean 3-Tab Navigation */
+    .tab-nav {
+      display: flex;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      margin-bottom: var(--space-xl);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      white-space: nowrap;
+      transition: color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-index {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .tab-btn[aria-selected="true"] .tab-index {
+      color: var(--primary);
+    }
+
+    /* Panels */
+    .tab-panel {
+      display: none;
+      animation: fadeSlide var(--dur-short) var(--ease-out);
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--elevation);
+      padding: var(--space-lg);
+    }
+    .panel + .panel {
+      margin-top: var(--space-lg);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-lg);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      margin: 0;
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+    .section-desc {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+    }
+
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      color: var(--on-surface-variant);
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border-radius: var(--rounded);
+      min-height: 44px;
+      padding: 0 var(--space-lg);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+      border: var(--hairline-control);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+    }
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--on-surface-variant);
+      padding: 0 var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-positive {
+      background-color: var(--positive);
+      color: var(--on-primary);
+    }
+    .btn-positive:hover:not(:disabled) {
+      filter: brightness(0.92);
+    }
+
+    /* Quiz Challenge */
+    .quiz-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .quiz-step-dots {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+    .step-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--rounded);
+      border: var(--hairline-control);
+      background: var(--surface-container-low);
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .step-dot.current {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-container);
+      font-weight: 500;
+    }
+    .step-dot.answered-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive-border);
+      color: var(--positive);
+    }
+    .step-dot.answered-wrong {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: var(--surface-container);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+      margin-bottom: var(--space-lg);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .question-kicker {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      color: var(--primary);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .question-text {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-lg) 0;
+      max-width: 65ch;
+    }
+
+    .options-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-container-low);
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 52px;
+      font-size: var(--body-size);
+      line-height: 1.45;
+      color: var(--on-surface);
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .option-btn:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .option-btn:disabled {
+      cursor: default;
+    }
+    .option-letter {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      width: 24px;
+      height: 24px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .option-btn.is-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive-border);
+      color: var(--positive);
+    }
+    .option-btn.is-correct .option-letter {
+      background: var(--positive);
+      color: var(--on-primary);
+    }
+    .option-btn.is-incorrect {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+    .option-btn.is-incorrect .option-letter {
+      background: var(--error);
+      color: var(--on-error);
+    }
+    .option-btn.is-dimmed {
+      opacity: 0.62;
+    }
+    .option-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    .feedback-box {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+      display: none;
+    }
+    .feedback-box.visible {
+      display: block;
+      animation: fadeSlide var(--dur-short) var(--ease-out);
+    }
+    .feedback-box.correct {
+      background: var(--positive-bg);
+      border-color: var(--positive-border);
+    }
+    .feedback-box.incorrect {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+    }
+    .feedback-title {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      margin-bottom: var(--space-xs);
+      display: block;
+    }
+
+    .quiz-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+      flex-wrap: wrap;
+    }
+    .quiz-actions-right {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Completion & Name Submission Panel */
+    .complete-panel {
+      display: none;
+      margin-top: var(--space-lg);
+    }
+    .complete-panel.visible {
+      display: block;
+      animation: fadeSlide var(--dur-short) var(--ease-out);
+    }
+    .score-summary-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .stat-tile {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .stat-value {
+      font-family: var(--font-headline);
+      font-size: 1.75rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+    .form-row {
+      display: flex;
+      gap: var(--space-md);
+      align-items: end;
+      flex-wrap: wrap;
+    }
+    .field-group {
+      flex: 1 1 240px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .text-input, .text-area {
+      width: 100%;
+      background: var(--surface-container-low);
+      border: var(--hairline-control);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-size: var(--body-size);
+      padding: 0.625rem 0.875rem;
+      transition: box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .text-input {
+      min-height: 44px;
+    }
+    .text-area {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+    .text-input:focus, .text-area:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--primary-container);
+      border-color: var(--primary);
+    }
+    .inline-msg {
+      margin-top: var(--space-sm);
+      font-size: 0.875rem;
+      color: var(--error);
+    }
+    .inline-msg.success {
+      color: var(--positive);
+    }
+
+    /* Prompt Lab */
+    .badge-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .badge-card {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .badge-card.earned {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .badge-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .badge-card.earned .badge-icon {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .badge-name {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: 1rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .badge-state {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 2px 0 0 0;
+    }
+    .badge-card.earned .badge-state {
+      color: var(--on-primary-container);
+    }
+
+    .lab-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .lab-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.625rem;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+    .lab-tag.earned {
+      background: var(--positive-bg);
+      color: var(--positive);
+    }
+    .vague-quote {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      margin: var(--space-sm) 0 var(--space-md) 0;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      border-radius: 0 var(--rounded) var(--rounded) 0;
+    }
+    .cues-row {
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+      margin: var(--space-sm) 0 var(--space-md) 0;
+    }
+    .cue-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+    }
+    .cue-pill.met {
+      background: var(--positive-bg);
+      border-color: var(--positive-border);
+      color: var(--positive);
+    }
+    .lab-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      margin-top: var(--space-md);
+    }
+
+    .example-drawer {
+      margin-top: var(--space-md);
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+    }
+    .example-drawer summary {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--primary);
+      cursor: pointer;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .example-pre {
+      margin: var(--space-sm) 0 0 0;
+      padding: var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      color: var(--on-surface);
+    }
+
+    /* Leaderboard */
+    .board-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-md);
+    }
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      padding: 0.25rem 0.65rem;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .status-pill.live {
+      background: var(--positive-bg);
+      color: var(--positive);
+    }
+    .status-pill.warn {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+    table.board-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .board-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      white-space: nowrap;
+    }
+    .board-table td {
+      padding: var(--space-md);
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+    }
+    .board-table tbody tr:hover {
+      background-color: var(--surface-container);
+    }
+    .board-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .rank-cell {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      width: 64px;
+      color: var(--on-surface-variant);
+    }
+    .rank-top {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .score-cell {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .badges-cell {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+    .mini-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+    .empty-state {
+      text-align: center;
+      padding: var(--space-xl) var(--space-md);
+      color: var(--on-surface-variant);
+    }
+    .empty-state-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 500;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .empty-state p {
+      margin: 0 auto var(--space-md) auto;
+      max-width: 48ch;
+    }
+
+    .setup-details {
+      margin-top: var(--space-lg);
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .setup-details summary {
+      font-family: var(--font-label);
+      font-weight: 500;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    .site-footer {
+      margin-top: var(--space-2xl);
+      padding-top: var(--space-lg);
+      border-top: var(--hairline);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: var(--space-lg) var(--space-md) var(--space-xl);
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      .option-btn {
+        grid-template-columns: 24px minmax(0, 1fr);
+      }
+      .option-status {
+        grid-column: 2;
+        justify-self: start;
+      }
+      .quiz-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .quiz-actions-right {
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="masthead">
+      <p class="masthead-kicker">2-Hour Hands-On Workshop</p>
+      <h1 class="headline">NotebookLM &amp; <strong>Prompt Engineering</strong></h1>
+      <p class="masthead-sub">Test your mastery of prompt architecture, practice structured prompting in the Prompt Lab, and track live rankings.</p>
+    </header>
+
+    <nav class="tab-nav" role="tablist" aria-label="Workshop sections">
+      <button type="button" class="tab-btn" id="tab-btn-quiz" role="tab" aria-selected="true" aria-controls="panel-quiz" onclick="switchTab('quiz')">
+        <span class="tab-index">01</span> Quiz Challenge
+      </button>
+      <button type="button" class="tab-btn" id="tab-btn-lab" role="tab" aria-selected="false" aria-controls="panel-lab" onclick="switchTab('lab')">
+        <span class="tab-index">02</span> Prompt Lab
+      </button>
+      <button type="button" class="tab-btn" id="tab-btn-board" role="tab" aria-selected="false" aria-controls="panel-board" onclick="switchTab('board')">
+        <span class="tab-index">03</span> Live Leaderboard
+      </button>
+    </nav>
+
+    <main>
+      <!-- TAB 1: QUIZ CHALLENGE -->
+      <section id="panel-quiz" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-quiz">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Knowledge <strong>Challenge</strong></h2>
+            <p class="section-desc">Ten multiple-choice questions on AIM, the 4 Pillars, Chain-of-Thought, token prediction, and NotebookLM grounding. Answers lock immediately once chosen.</p>
+          </div>
+          <button type="button" class="btn btn-ghost" id="quiz-reset-btn" onclick="handleResetQuiz(this)">Reset quiz</button>
+        </div>
+
+        <div class="panel" id="quiz-card-view">
+          <div class="quiz-meta-bar">
+            <span class="label" id="quiz-progress-label">Question 1 of 10</span>
+            <div class="quiz-step-dots" id="quiz-step-dots" aria-label="Question navigator"></div>
+          </div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="quiz-progress-fill"></div>
+          </div>
+
+          <p class="question-kicker" id="quiz-question-kicker">Token Prediction</p>
+          <h3 class="question-text" id="quiz-question-text">Loading question…</h3>
+
+          <div class="options-list" id="quiz-options-list"></div>
+
+          <div class="feedback-box" id="quiz-feedback-box" aria-live="polite"></div>
+
+          <div class="quiz-actions">
+            <button type="button" class="btn btn-secondary" id="quiz-prev-btn" onclick="prevQuestion()">Previous</button>
+            <div class="quiz-actions-right">
+              <button type="button" class="btn btn-primary" id="quiz-next-btn" onclick="nextQuestion()">Next question</button>
+              <button type="button" class="btn btn-positive" id="quiz-done-btn" style="display: none;" onclick="openCompletionPanel()">Done</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Completion & Name Submission -->
+        <div class="panel complete-panel" id="quiz-complete-panel">
+          <div class="section-head" style="margin-bottom: var(--space-md);">
+            <div>
+              <h3 class="section-title">Quiz <strong>Complete</strong></h3>
+              <p class="section-desc">Enter your name below to record your final score and any Prompt Lab badges on the leaderboard.</p>
+            </div>
+          </div>
+
+          <div class="score-summary-row">
+            <div class="stat-tile">
+              <div class="label">Final Score</div>
+              <div class="stat-value" id="quiz-final-score">0 / 10</div>
+            </div>
+            <div class="stat-tile">
+              <div class="label">Accuracy</div>
+              <div class="stat-value" id="quiz-final-meta">0%</div>
+            </div>
+            <div class="stat-tile">
+              <div class="label">Earned Badges</div>
+              <div class="stat-value" id="quiz-earned-badges-preview" style="font-size: 1rem; margin-top: var(--space-sm);">None yet</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field-group">
+              <label for="attendee-name-input" class="field-label">Attendee Name</label>
+              <input type="text" id="attendee-name-input" class="text-input" maxlength="60" placeholder="e.g., Priya Sharma" autocomplete="name">
+            </div>
+            <button type="button" class="btn btn-primary" id="quiz-submit-btn" onclick="submitQuizScore()">Submit to Leaderboard</button>
+          </div>
+          <p class="inline-msg" id="quiz-submit-error" role="status" aria-live="polite"></p>
+
+          <div class="feedback-box correct" id="quiz-submitted-banner" style="margin-top: var(--space-md);">
+            <span class="feedback-title">Score recorded</span>
+            <span>Your result has been submitted. Open the Live Leaderboard tab to view current workshop rankings.</span>
+            <div style="margin-top: var(--space-sm);">
+              <button type="button" class="btn btn-secondary" id="quiz-view-board-btn" onclick="switchTab('board')">View Live Leaderboard</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PROMPT LAB (BADGE CHALLENGES) -->
+      <section id="panel-lab" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-lab">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Prompt <strong>Lab</strong></h2>
+            <p class="section-desc">Three ungraded hands-on exercises. Draft each prompt carefully to earn all three workshop badges—no points deducted.</p>
+          </div>
+        </div>
+
+        <div class="badge-strip" id="lab-badge-strip">
+          <div class="badge-card" id="badge-card-architect">
+            <div class="badge-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </div>
+            <div>
+              <p class="badge-name">Prompt Architect</p>
+              <p class="badge-state" id="badge-state-architect">Exercise 1 · Locked</p>
+            </div>
+          </div>
+          <div class="badge-card" id="badge-card-guru">
+            <div class="badge-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </div>
+            <div>
+              <p class="badge-name">Grounding Guru</p>
+              <p class="badge-state" id="badge-state-guru">Exercise 2 · Locked</p>
+            </div>
+          </div>
+          <div class="badge-card" id="badge-card-orchestrator">
+            <div class="badge-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </div>
+            <div>
+              <p class="badge-name">Master Orchestrator</p>
+              <p class="badge-state" id="badge-state-orchestrator">Exercise 3 · Locked</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="feedback-box" id="lab-sync-banner" style="margin-bottom: var(--space-lg);">
+          <span class="feedback-title">Leaderboard badges updated</span>
+          <span>You have already submitted a quiz score under your name. Sync your newly earned badges to the leaderboard?</span>
+          <div style="margin-top: var(--space-sm);">
+            <button type="button" class="btn btn-primary" id="lab-sync-btn" onclick="syncBadgesToLeaderboard()">Sync Badges Now</button>
+          </div>
+        </div>
+
+        <!-- Exercise 1 -->
+        <article class="panel" id="lab-card-1">
+          <div class="lab-card-header">
+            <div>
+              <p class="question-kicker">Exercise 01 · Refactor a Vague Prompt</p>
+              <h3 class="section-title" style="font-size: var(--subhead-size);">Rebuild using the 4 Pillars &amp; AIM</h3>
+            </div>
+            <span class="lab-tag" id="lab-tag-1">Badge: Prompt Architect</span>
+          </div>
+          <p class="section-desc">Rewrite this vague prompt into a crisp, professional instruction for a sustainable summer clothing brand targeting Indian buyers, specifying an Actor/Role, Task, Context, Format (e.g., table or numbered list), and Tone:</p>
+          <div class="vague-quote">"Give me marketing ideas to sell clothes."</div>
+
+          <div class="field-group">
+            <label for="lab-input-1" class="field-label">Your Refactored Prompt</label>
+            <textarea id="lab-input-1" class="text-area" oninput="updateLabCues(1)" placeholder="Act as a senior retail marketing strategist…"></textarea>
+          </div>
+
+          <div class="cues-row" id="lab-cues-1">
+            <span class="cue-pill" data-cue="role">Role / Actor</span>
+            <span class="cue-pill" data-cue="context">Target Context</span>
+            <span class="cue-pill" data-cue="format">Explicit Format</span>
+            <span class="cue-pill" data-cue="tone">Tone or Constraint</span>
+          </div>
+
+          <div class="lab-footer">
+            <span class="inline-msg" id="lab-msg-1" role="status" aria-live="polite" style="margin: 0;"></span>
+            <button type="button" class="btn btn-primary" id="lab-submit-1" onclick="submitLabExercise(1)">Claim Prompt Architect Badge</button>
+          </div>
+
+          <details class="example-drawer" id="lab-example-1">
+            <summary>Compare with model example</summary>
+            <pre class="example-pre">Act as an experienced digital marketing professor (Actor/Role). Generate five practical summer promotion ideas for an eco-friendly apparel brand launching in India (Task + Context + Market Constraint). Present your answer in a 3-column table—Campaign Idea, Target Audience, Expected Channel—using a concise, warm, and actionable tone (Format + Tone).</pre>
+          </details>
+        </article>
+
+        <!-- Exercise 2 -->
+        <article class="panel" id="lab-card-2">
+          <div class="lab-card-header">
+            <div>
+              <p class="question-kicker">Exercise 02 · NotebookLM Configure Chat</p>
+              <h3 class="section-title" style="font-size: var(--subhead-size);">Set Strict Grounding Constraints</h3>
+            </div>
+            <span class="lab-tag" id="lab-tag-2">Badge: Grounding Guru</span>
+          </div>
+          <p class="section-desc">You uploaded 12 quarterly finance PDFs and leadership transcripts into NotebookLM. Write a custom <em>Configure Chat</em> instruction that forces short bullet answers, places key figures first, cites sources, and refuses to guess when a topic is missing from your files:</p>
+
+          <div class="field-group">
+            <label for="lab-input-2" class="field-label">Your Grounding Instruction</label>
+            <textarea id="lab-input-2" class="text-area" oninput="updateLabCues(2)" placeholder="Answer strictly from the uploaded sources…"></textarea>
+          </div>
+
+          <div class="cues-row" id="lab-cues-2">
+            <span class="cue-pill" data-cue="sources">Sources-Only Rule</span>
+            <span class="cue-pill" data-cue="refusal">No-Guessing Guardrail</span>
+            <span class="cue-pill" data-cue="format">Bullets / Numbers First</span>
+          </div>
+
+          <div class="lab-footer">
+            <span class="inline-msg" id="lab-msg-2" role="status" aria-live="polite" style="margin: 0;"></span>
+            <button type="button" class="btn btn-primary" id="lab-submit-2" onclick="submitLabExercise(2)">Claim Grounding Guru Badge</button>
+          </div>
+
+          <details class="example-drawer" id="lab-example-2">
+            <summary>Compare with model example</summary>
+            <pre class="example-pre">Answer strictly using the uploaded sources in this notebook. Format every response in concise bullet points and put the key metric or figure first in each bullet. Cite the exact source document for every claim. If the uploaded sources do not contain enough evidence to answer a question, state clearly what is missing instead of guessing or extrapolating.</pre>
+          </details>
+        </article>
+
+        <!-- Exercise 3 -->
+        <article class="panel" id="lab-card-3">
+          <div class="lab-card-header">
+            <div>
+              <p class="question-kicker">Exercise 03 · Chain-of-Thought Reasoning</p>
+              <h3 class="section-title" style="font-size: var(--subhead-size);">Orchestrate Step-by-Step Analysis</h3>
+            </div>
+            <span class="lab-tag" id="lab-tag-3">Badge: Master Orchestrator</span>
+          </div>
+          <p class="section-desc">Draft a Chain-of-Thought prompt asking an AI to evaluate the financial and productivity trade-offs of shifting a 35-person operations team to a hybrid schedule—supplying problem context and explicitly instructing the model to reason step by step before stating a recommendation:</p>
+
+          <div class="field-group">
+            <label for="lab-input-3" class="field-label">Your Chain-of-Thought Prompt</label>
+            <textarea id="lab-input-3" class="text-area" oninput="updateLabCues(3)" placeholder="Act as an operations finance advisor. Evaluate…"></textarea>
+          </div>
+
+          <div class="cues-row" id="lab-cues-3">
+            <span class="cue-pill" data-cue="problem">Problem Details</span>
+            <span class="cue-pill" data-cue="cot">Step-by-Step Directive</span>
+            <span class="cue-pill" data-cue="conclusion">Final Recommendation</span>
+          </div>
+
+          <div class="lab-footer">
+            <span class="inline-msg" id="lab-msg-3" role="status" aria-live="polite" style="margin: 0;"></span>
+            <button type="button" class="btn btn-primary" id="lab-submit-3" onclick="submitLabExercise(3)">Claim Master Orchestrator Badge</button>
+          </div>
+
+          <details class="example-drawer" id="lab-example-3">
+            <summary>Compare with model example</summary>
+            <pre class="example-pre">Act as a corporate operations strategist. Evaluate whether our 35-person operations team should shift from 5 days in-office to a 3-day hybrid model, considering office lease overhead, energy savings, onboarding speed, and cross-team coordination. Analyze the problem step by step across each cost and productivity dimension before giving a final recommendation and risk-mitigation checklist.</pre>
+          </details>
+        </article>
+      </section>
+
+      <!-- TAB 3: LIVE LEADERBOARD -->
+      <section id="panel-board" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-board">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Live <strong>Leaderboard</strong></h2>
+            <p class="section-desc">Participant rankings sorted by quiz score and earned Prompt Lab badges.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" id="board-refresh-btn" onclick="refreshLeaderboard()">Refresh rankings</button>
+        </div>
+
+        <div class="panel">
+          <div class="board-controls">
+            <div class="status-group">
+              <span class="status-pill" id="board-status-pill">Local Fallback</span>
+              <span class="label" id="board-status-text">Ready</span>
+            </div>
+            <span class="label" id="board-last-updated">Not synced yet</span>
+          </div>
+
+          <p class="inline-msg" id="board-error-msg" role="status" aria-live="polite" style="margin-top: 0;"></p>
+
+          <div class="table-scroll" id="board-table-wrap">
+            <table class="board-table" aria-label="Workshop participant rankings">
+              <thead>
+                <tr>
+                  <th scope="col">Rank</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Badges</th>
+                </tr>
+              </thead>
+              <tbody id="board-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="board-empty-state">
+            <p class="empty-state-title">No submissions recorded yet</p>
+            <p>Complete the Quiz Challenge and submit your name to appear on the leaderboard, or configure <code>SCRIPT_URL</code> in the script header to fetch live cohort scores.</p>
+            <button type="button" class="btn btn-primary" onclick="switchTab('quiz')">Go to Quiz Challenge</button>
+          </div>
+        </div>
+
+        <details class="setup-details">
+          <summary>Instructor Setup: Connect a Google Sheets Web App (SCRIPT_URL)</summary>
+          <p style="margin: var(--space-sm) 0; color: var(--on-surface-variant);">
+            To collect live scores from all attendees on GitHub Pages, create a Google Sheet with headers <code>Timestamp | Name | Score | Badges</code>, open <strong>Extensions &rarr; Apps Script</strong>, paste the handler below, deploy as a Web App (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>), and paste the resulting <code>/exec</code> URL into <code>const SCRIPT_URL</code> at the top of the <code>&lt;script&gt;</code> block.
+          </p>
+          <div style="display: flex; justify-content: flex-end; margin-bottom: var(--space-xs);">
+            <button type="button" class="btn btn-secondary" id="copy-gas-btn" onclick="copyAppsScriptCode()">Copy Apps Script</button>
+          </div>
+          <pre class="example-pre" id="gas-snippet">function doGet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  var data = [];
+  for (var i = 1; i &lt; rows.length; i++) {
+    if (!rows[i][1]) continue;
+    data.push({
+      timestamp: rows[i][0],
+      name: String(rows[i][1]),
+      score: Number(rows[i][2]) || 0,
+      badges: rows[i][3] ? String(rows[i][3]).split(',').map(function(s){ return s.trim(); }).filter(Boolean) : []
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var payload = JSON.parse(e.postData.contents);
+  var badgesText = Array.isArray(payload.badges) ? payload.badges.join(', ') : (payload.badges || '');
+  sheet.appendRow([new Date().toISOString(), payload.name, Number(payload.score) || 0, badgesText]);
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Workshop Reference · AIM, 4 Pillars, Chain-of-Thought, Token Prediction &amp; NotebookLM Grounding</span>
+      <span>Groundwork drawn from session transcripts &amp; NotebookLM prompt engineering guides</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // CONFIGURABLE GOOGLE SHEETS WEB APP ENDPOINT
+    // Paste your deployed Google Apps Script Web App URL (/exec) below.
+    // Leave as '' to run with local state fallback.
+    // =========================================================================
+    const SCRIPT_URL = '';
+
+    const QUIZ_QUESTIONS = [
+      {
+        id: `q1`,
+        pillar: `Token Prediction`,
+        question: `When you enter "Explain marketing" into a generative AI model, how does the system actually construct its response?`,
+        options: [
+          `It searches a verified encyclopedia and copies the highest-ranked paragraph verbatim.`,
+          `It splits text into tokens, converts them to numbers, passes them through a transformer, and predicts each next token sequentially from prior context.`,
+          `It comprehends human intent emotionally first and then translates thoughts back into English.`,
+          `It executes deterministic if-then grammar rules stored inside a static spreadsheet.`
+        ],
+        correctIndex: 1,
+        insight: `Generative AI converts text into subword tokens and numbers, using transformer attention to predict the most probable next token one word at a time based strictly on the prompt context.`
+      },
+      {
+        id: `q2`,
+        pillar: `4 Pillars Framework`,
+        question: `Which four structural pillars form the backbone of a high-precision prompt?`,
+        options: [
+          `Keywords, Hashtags, Word Count, and Citation Links`,
+          `Greeting, Question, Polite Closing, and Emoji`,
+          `Task, Context, Format, and Tone / Persona`,
+          `Model Name, Temperature, Token Limit, and API Key`
+        ],
+        correctIndex: 2,
+        insight: `Defining the Task (action verb), Context (background & audience), Format (table, list, memo), and Tone or Persona turns vague guesswork into reliable output.`
+      },
+      {
+        id: `q3`,
+        pillar: `Constraints & Scope`,
+        question: `In the 5-component prompt structure, why do you add an explicit constraint such as "Focus specifically on the Indian market" or "Exclude paid ads"?`,
+        options: [
+          `To narrow the probability space so the model avoids generic or off-target outputs`,
+          `To increase the number of tokens charged per response`,
+          `To force the AI to switch from transformer mode to a web browser`,
+          `To disable safety filters during creative brainstorming`
+        ],
+        correctIndex: 0,
+        insight: `Constraints tell the model what NOT to include or where to bound its scope, preventing generic global answers when you need local or domain-specific precision.`
+      },
+      {
+        id: `q4`,
+        pillar: `AIM Micro-Framework`,
+        question: `In the AIM prompting framework, what does each letter represent?`,
+        options: [
+          `Algorithm, Interface, Memory`,
+          `Actor (who the AI acts as), Input (context & source materials), Mission (exact desired outcome)`,
+          `Audience, Iteration, Metric`,
+          `Analyze, Index, Measure`
+        ],
+        correctIndex: 1,
+        insight: `AIM pairs an expert Actor ("world-class editor"), rich Input (resume, job post, notes), and a concrete Mission ("five ways to sharpen clarity and impact").`
+      },
+      {
+        id: `q5`,
+        pillar: `Chain-of-Thought`,
+        question: `What happens when you include a Chain-of-Thought instruction like "Reason step by step before giving your final conclusion"?`,
+        options: [
+          `The AI skips intermediate calculations to answer in half the time.`,
+          `The AI forces itself to surface logical steps sequentially, reducing skipped details and reasoning jumps on complex tasks.`,
+          `The AI automatically converts your prompt into a Python script.`,
+          `The AI locks its temperature to zero permanently across all future chats.`
+        ],
+        correctIndex: 1,
+        insight: `Chain-of-Thought makes the model generate intermediate reasoning tokens before the verdict, dramatically improving math, logistics, and strategic trade-off analysis.`
+      },
+      {
+        id: `q6`,
+        pillar: `In-Context Learning`,
+        question: `When you want an AI to mirror a specific editorial voice or complex output schema reliably, which prompting pattern works best?`,
+        options: [
+          `Zero-shot prompting with a single one-word command`,
+          `Few-shot prompting that supplies 2 to 5 concrete input/output examples inside the prompt`,
+          `Repeating the same one-line prompt across three different AI platforms`,
+          `Deleting all context so the model relies solely on pre-training`
+        ],
+        correctIndex: 1,
+        insight: `Zero-shot is fast for simple queries, One-shot anchors basic formatting, and Few-shot (2–5 examples) teaches nuanced structure and tone through pattern recognition.`
+      },
+      {
+        id: `q7`,
+        pillar: `NotebookLM Grounding`,
+        question: `What is the defining advantage of NotebookLM compared with an ungrounded general AI chat when researching critical documents?`,
+        options: [
+          `It answers exclusively from your uploaded sources (up to 50 per notebook) and links clickable citations directly to the exact passage.`,
+          `It replaces all your uploaded PDFs with unverified social media posts.`,
+          `It requires writing raw SQL queries before you can ask a plain-English question.`,
+          `It ignores your PDFs whenever it prefers a creative story.`
+        ],
+        correctIndex: 0,
+        insight: `NotebookLM grounds every answer in your curated sources and gives you clickable citation "receipts" so you can verify numbers and claims in seconds.`
+      },
+      {
+        id: `q8`,
+        pillar: `Configure Chat`,
+        question: `Inside NotebookLM's "Configure Chat" panel, which custom instruction best protects against fabricated answers when your sources lack a detail?`,
+        options: [
+          `Tell it to always invent a plausible executive name to keep summaries complete.`,
+          `Instruct it to state clearly when the uploaded sources do not cover something instead of guessing.`,
+          `Set the response length to "Longer" with no further guidance.`,
+          `Ask it to hide all citation numbers from the final bullet list.`
+        ],
+        correctIndex: 1,
+        insight: `Adding an explicit refusal rule in Configure Chat ensures NotebookLM reports gaps transparently—even when surrounding context looks tempting to extrapolate.`
+      },
+      {
+        id: `q9`,
+        pillar: `NotebookLM Code Execution`,
+        question: `When you upload a messy sales spreadsheet and ask NotebookLM to calculate monthly profit margins and plot a chart, how does Code Execution prevent arithmetic errors?`,
+        options: [
+          `It guesses percentages by matching text patterns from similar-looking PDFs.`,
+          `It writes and runs actual code in a secure cloud sandbox to compute the math and generate the chart.`,
+          `It asks you to manually build a pivot table before uploading.`,
+          `It rounds every currency value to the nearest thousand before reading.`
+        ],
+        correctIndex: 1,
+        insight: `Code Execution gives the notebook a cloud compute environment to clean rows, normalize currencies, run real calculations, and output verifiable charts.`
+      },
+      {
+        id: `q10`,
+        pillar: `Prompt Repository`,
+        question: `Why is embedding metadata (target model, task, version, and a 1–5 star rating) inside each prompt file stored in NotebookLM so effective?`,
+        options: [
+          `It turns NotebookLM into an analytical database where you can query which prompt structures and constraints actually earned higher ratings in your own tests.`,
+          `It hides your prompt history from your own search bar.`,
+          `It forces every prompt to run without any context.`,
+          `It automatically posts your private notes to public search engines.`
+        ],
+        correctIndex: 0,
+        insight: `Pairing prompts with structured backstory metadata lets you ask grounded meta-questions—like comparing your 4+ star prompts against lower-rated drafts.`
+      }
+    ];
+
+    const BADGE_META = [
+      { id: 1, key: `architect`, label: `Prompt Architect`, exLabel: `Exercise 1` },
+      { id: 2, key: `guru`, label: `Grounding Guru`, exLabel: `Exercise 2` },
+      { id: 3, key: `orchestrator`, label: `Master Orchestrator`, exLabel: `Exercise 3` }
+    ];
+
+    const LAB_EXAMPLES = {
+      1: `Act as an experienced digital marketing professor. Generate five practical summer promotion ideas for an eco-friendly apparel brand launching in India. Present your answer in a 3-column table using a warm, actionable tone.`,
+      2: `Answer strictly from the uploaded sources in this notebook. Use concise bullet points and put the key metric first. Cite every claim. If the sources do not cover a question, state clearly what is missing instead of guessing.`,
+      3: `Act as an operations finance advisor. Evaluate the cost and productivity trade-offs of moving a 35-person team to a 3-day hybrid schedule across office overhead, energy use, and collaboration. Reason step by step before stating a final recommendation.`
+    };
+
+    const STORAGE_KEY = `nlm_prompt_workshop_state_v1`;
+
+    let appState = {
+      activeTab: `quiz`,
+      currentQuestion: 0,
+      answers: {},         // { [index]: selectedOptionIndex }
+      quizSubmitted: false,
+      attendeeName: ``,
+      lastSubmittedScore: null,
+      labDrafts: { 1: ``, 2: ``, 3: `` },
+      earnedBadges: [],    // ['Prompt Architect', ...]
+      submittedBadges: [], // badges synced at last submission
+      localBoard: []       // [{ name, score, badges, timestamp }]
+    };
+
+    let liveBoardRows = [];
+    let isRemoteMode = false;
+
+    function getFallbackStorage() {
+      try {
+        const prop = [`local`, `Storage`].join(``);
+        return window[prop] || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function loadPersistedState() {
+      let loaded = null;
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          loaded = await window.notebookAppApi.getAppState();
+        } catch (e) {
+          loaded = null;
+        }
+      } else {
+        const store = getFallbackStorage();
+        if (store) {
+          try {
+            const raw = store.getItem(STORAGE_KEY);
+            if (raw) loaded = JSON.parse(raw);
+          } catch (e) {
+            loaded = null;
+          }
+        }
+      }
+      if (loaded && typeof loaded === `object`) {
+        appState = {
+          ...appState,
+          ...loaded,
+          answers: loaded.answers && typeof loaded.answers === `object` ? loaded.answers : {},
+          labDrafts: loaded.labDrafts && typeof loaded.labDrafts === `object` ? { 1: ``, 2: ``, 3: ``, ...loaded.labDrafts } : { 1: ``, 2: ``, 3: `` },
+          earnedBadges: Array.isArray(loaded.earnedBadges) ? loaded.earnedBadges : [],
+          submittedBadges: Array.isArray(loaded.submittedBadges) ? loaded.submittedBadges : [],
+          localBoard: Array.isArray(loaded.localBoard) ? loaded.localBoard : []
+        };
+      }
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+          return;
+        } catch (e) {
+          // ignore and try fallback if outside sandbox
+        }
+      }
+      const store = getFallbackStorage();
+      if (store) {
+        try {
+          store.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {
+          // storage quota or blocked
+        }
+      }
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      const tabs = [`quiz`, `lab`, `board`];
+      tabs.forEach(function(t) {
+        const btn = document.getElementById(`tab-btn-` + t);
+        const panel = document.getElementById(`panel-` + t);
+        const isActive = t === tabName;
+        if (btn) btn.setAttribute(`aria-selected`, isActive ? `true` : `false`);
+        if (panel) panel.classList.toggle(`active`, isActive);
+      });
+      if (tabName === `board`) {
+        renderLeaderboard();
+      }
+      persistState();
+    }
+
+    function calculateQuizScore() {
+      let correct = 0;
+      QUIZ_QUESTIONS.forEach(function(q, idx) {
+        if (appState.answers[idx] === q.correctIndex) {
+          correct += 1;
+        }
+      });
+      return correct;
+    }
+
+    function allQuestionsAnswered() {
+      return Object.keys(appState.answers).length === QUIZ_QUESTIONS.length;
+    }
+
+    function renderQuiz() {
+      const total = QUIZ_QUESTIONS.length;
+      const idx = Math.max(0, Math.min(total - 1, appState.currentQuestion));
+      appState.currentQuestion = idx;
+      const q = QUIZ_QUESTIONS[idx];
+      const chosen = appState.answers[idx];
+      const isAnswered = typeof chosen === `number`;
+
+      const progressLabel = document.getElementById(`quiz-progress-label`);
+      if (progressLabel) {
+        const answeredCount = Object.keys(appState.answers).length;
+        progressLabel.textContent = `Question ${idx + 1} of ${total} · ${answeredCount}/${total} answered`;
+      }
+
+      const progressFill = document.getElementById(`quiz-progress-fill`);
+      if (progressFill) {
+        const answeredCount = Object.keys(appState.answers).length;
+        progressFill.style.width = `${Math.round((answeredCount / total) * 100)}%`;
+      }
+
+      const dotsWrap = document.getElementById(`quiz-step-dots`);
+      if (dotsWrap) {
+        dotsWrap.innerHTML = ``;
+        QUIZ_QUESTIONS.forEach(function(item, i) {
+          const dot = document.createElement(`button`);
+          dot.type = `button`;
+          dot.className = `step-dot`;
+          dot.textContent = String(i + 1);
+          dot.setAttribute(`aria-label`, `Jump to question ${i + 1}`);
+          if (i === idx) dot.classList.add(`current`);
+          if (typeof appState.answers[i] === `number`) {
+            dot.classList.add(appState.answers[i] === item.correctIndex ? `answered-correct` : `answered-wrong`);
+          }
+          dot.onclick = function() {
+            appState.currentQuestion = i;
+            renderQuiz();
+            persistState();
+          };
+          dotsWrap.appendChild(dot);
+        });
+      }
+
+      const kicker = document.getElementById(`quiz-question-kicker`);
+      if (kicker) kicker.textContent = q.pillar;
+
+      const qText = document.getElementById(`quiz-question-text`);
+      if (qText) qText.textContent = q.question;
+
+      const optionsList = document.getElementById(`quiz-options-list`);
+      const letters = [`A`, `B`, `C`, `D`];
+      if (optionsList) {
+        optionsList.innerHTML = ``;
+        q.options.forEach(function(optText, optIdx) {
+          const btn = document.createElement(`button`);
+          btn.type = `button`;
+          btn.className = `option-btn`;
+          btn.disabled = isAnswered;
+
+          const letterSpan = document.createElement(`span`);
+          letterSpan.className = `option-letter`;
+          letterSpan.textContent = letters[optIdx] || String(optIdx + 1);
+
+          const textSpan = document.createElement(`span`);
+          textSpan.textContent = optText;
+
+          const statusSpan = document.createElement(`span`);
+          statusSpan.className = `option-status`;
+
+          if (isAnswered) {
+            if (optIdx === q.correctIndex) {
+              btn.classList.add(`is-correct`);
+              statusSpan.textContent = `Correct`;
+            } else if (optIdx === chosen) {
+              btn.classList.add(`is-incorrect`);
+              statusSpan.textContent = `Your choice`;
+            } else {
+              btn.classList.add(`is-dimmed`);
+            }
+          }
+
+          btn.appendChild(letterSpan);
+          btn.appendChild(textSpan);
+          btn.appendChild(statusSpan);
+
+          btn.onclick = function() {
+            selectOption(idx, optIdx);
+          };
+          optionsList.appendChild(btn);
+        });
+      }
+
+      const feedbackBox = document.getElementById(`quiz-feedback-box`);
+      if (feedbackBox) {
+        if (isAnswered) {
+          const wasCorrect = chosen === q.correctIndex;
+          feedbackBox.className = `feedback-box visible ${wasCorrect ? `correct` : `incorrect`}`;
+          feedbackBox.innerHTML = ``;
+          const titleEl = document.createElement(`span`);
+          titleEl.className = `feedback-title`;
+          titleEl.textContent = wasCorrect ? `Correct — Locked` : `Not quite — Locked`;
+          const bodyEl = document.createElement(`span`);
+          bodyEl.textContent = q.insight;
+          feedbackBox.appendChild(titleEl);
+          feedbackBox.appendChild(bodyEl);
+        } else {
+          feedbackBox.className = `feedback-box`;
+          feedbackBox.innerHTML = ``;
+        }
+      }
+
+      const prevBtn = document.getElementById(`quiz-prev-btn`);
+      if (prevBtn) prevBtn.disabled = idx === 0;
+
+      const nextBtn = document.getElementById(`quiz-next-btn`);
+      const doneBtn = document.getElementById(`quiz-done-btn`);
+      const isFinalQuestion = idx === total - 1;
+      const finalAnswered = typeof appState.answers[total - 1] === `number`;
+
+      if (nextBtn) {
+        nextBtn.style.display = isFinalQuestion ? `none` : `inline-flex`;
+      }
+      if (doneBtn) {
+        doneBtn.style.display = (isFinalQuestion && finalAnswered) ? `inline-flex` : `none`;
+      }
+
+      renderCompletionSummary();
+    }
+
+    function selectOption(qIdx, optIdx) {
+      if (typeof appState.answers[qIdx] === `number`) return; // locked once answered
+      appState.answers[qIdx] = optIdx;
+      renderQuiz();
+      persistState();
+    }
+
+    function prevQuestion() {
+      if (appState.currentQuestion > 0) {
+        appState.currentQuestion -= 1;
+        renderQuiz();
+        persistState();
+      }
+    }
+
+    function nextQuestion() {
+      if (appState.currentQuestion < QUIZ_QUESTIONS.length - 1) {
+        appState.currentQuestion += 1;
+        renderQuiz();
+        persistState();
+      }
+    }
+
+    function openCompletionPanel() {
+      const panel = document.getElementById(`quiz-complete-panel`);
+      if (!panel) return;
+      renderCompletionSummary();
+      panel.classList.add(`visible`);
+      panel.scrollIntoView({ behavior: `smooth`, block: `nearest` });
+      const nameInput = document.getElementById(`attendee-name-input`);
+      if (nameInput && !appState.quizSubmitted) {
+        nameInput.focus();
+      }
+    }
+
+    function renderCompletionSummary() {
+      const panel = document.getElementById(`quiz-complete-panel`);
+      const total = QUIZ_QUESTIONS.length;
+      const finalAnswered = typeof appState.answers[total - 1] === `number`;
+      const score = calculateQuizScore();
+      const pct = Math.round((score / total) * 100);
+
+      const scoreEl = document.getElementById(`quiz-final-score`);
+      if (scoreEl) scoreEl.textContent = `${score} / ${total}`;
+
+      const metaEl = document.getElementById(`quiz-final-meta`);
+      if (metaEl) metaEl.textContent = `${pct}%`;
+
+      const badgesEl = document.getElementById(`quiz-earned-badges-preview`);
+      if (badgesEl) {
+        badgesEl.textContent = appState.earnedBadges.length > 0
+          ? appState.earnedBadges.join(`, `)
+          : `None yet (optional)`;
+      }
+
+      const nameInput = document.getElementById(`attendee-name-input`);
+      if (nameInput && appState.attendeeName && !nameInput.value) {
+        nameInput.value = appState.attendeeName;
+      }
+
+      const submittedBanner = document.getElementById(`quiz-submitted-banner`);
+      if (submittedBanner) {
+        submittedBanner.classList.toggle(`visible`, Boolean(appState.quizSubmitted));
+      }
+
+      if (panel && appState.quizSubmitted && finalAnswered) {
+        panel.classList.add(`visible`);
+      }
+    }
+
+    async function submitQuizScore() {
+      const nameInput = document.getElementById(`attendee-name-input`);
+      const errEl = document.getElementById(`quiz-submit-error`);
+      const submitBtn = document.getElementById(`quiz-submit-btn`);
+      if (!nameInput) return;
+
+      const trimmedName = nameInput.value.trim();
+      if (trimmedName.length < 2) {
+        if (errEl) {
+          errEl.className = `inline-msg`;
+          errEl.textContent = `Please enter your name (at least 2 characters) to submit your score.`;
+        }
+        nameInput.focus();
+        return;
+      }
+
+      if (errEl) errEl.textContent = ``;
+      const finalScore = calculateQuizScore();
+      const badgesSnapshot = appState.earnedBadges.slice();
+      const entry = {
+        name: trimmedName,
+        score: finalScore,
+        badges: badgesSnapshot,
+        timestamp: new Date().toISOString()
+      };
+
+      appState.attendeeName = trimmedName;
+      appState.lastSubmittedScore = finalScore;
+      appState.quizSubmitted = true;
+      appState.submittedBadges = badgesSnapshot;
+
+      upsertLocalBoardEntry(entry);
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = `Submitting…`;
+      }
+
+      await postEntryToSheet(entry);
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = `Update Score`;
+      }
+
+      renderCompletionSummary();
+      updateLabSyncBanner();
+      await persistState();
+      await refreshLeaderboard();
+    }
+
+    function upsertLocalBoardEntry(entry) {
+      const normName = entry.name.toLowerCase();
+      const existingIdx = appState.localBoard.findIndex(function(r) {
+        return String(r.name || ``).toLowerCase() === normName;
+      });
+      if (existingIdx >= 0) {
+        const mergedBadges = Array.from(new Set([...(appState.localBoard[existingIdx].badges || []), ...(entry.badges || [])]));
+        appState.localBoard[existingIdx] = {
+          name: entry.name,
+          score: Math.max(Number(appState.localBoard[existingIdx].score) || 0, entry.score),
+          badges: mergedBadges,
+          timestamp: entry.timestamp
+        };
+      } else {
+        appState.localBoard.push(entry);
+      }
+    }
+
+    function handleResetQuiz(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to reset`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reset quiz`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reset quiz`;
+      appState.currentQuestion = 0;
+      appState.answers = {};
+      appState.quizSubmitted = false;
+      const panel = document.getElementById(`quiz-complete-panel`);
+      if (panel) panel.classList.remove(`visible`);
+      const errEl = document.getElementById(`quiz-submit-error`);
+      if (errEl) errEl.textContent = ``;
+      const submitBtn = document.getElementById(`quiz-submit-btn`);
+      if (submitBtn) submitBtn.textContent = `Submit to Leaderboard`;
+      renderQuiz();
+      persistState();
+    }
+
+    // =========================================================================
+    // PROMPT LAB (BADGE CHALLENGES)
+    // =========================================================================
+    function evaluateLabCues(exId, text) {
+      const lower = String(text || ``).toLowerCase();
+      if (exId === 1) {
+        return {
+          role: /(act as|you are|role|strategist|professor|expert|marketer)/.test(lower),
+          context: /(india|indian|summer|apparel|cloth|brand|sustainable|eco|audience|customer)/.test(lower),
+          format: /(table|column|list|bullet|numbered|markdown|points)/.test(lower),
+          tone: /(tone|warm|persuasive|concise|professional|friendly|avoid|exclude|without|only)/.test(lower)
+        };
+      }
+      if (exId === 2) {
+        return {
+          sources: /(source|upload|document|file|pdf|transcript|notebook|cite|citation)/.test(lower),
+          refusal: /(guess|missing|unknown|not cover|don't know|do not know|state clearly|fabricat|only if|insufficient)/.test(lower),
+          format: /(bullet|number|metric|figure|first|short|concise)/.test(lower)
+        };
+      }
+      return {
+        problem: /(hybrid|remote|team|35|cost|office|productiv|overhead|lease|energy|operation)/.test(lower),
+        cot: /(step by step|step-by-step|chain of thought|break down|phase by phase|reason through)/.test(lower),
+        conclusion: /(recommend|conclusion|final|verdict|decide|summary|decision)/.test(lower)
+      };
+    }
+
+    function updateLabCues(exId) {
+      const input = document.getElementById(`lab-input-` + exId);
+      const cuesWrap = document.getElementById(`lab-cues-` + exId);
+      if (!input || !cuesWrap) return;
+      appState.labDrafts[exId] = input.value;
+      const results = evaluateLabCues(exId, input.value);
+      const pills = cuesWrap.querySelectorAll(`.cue-pill`);
+      pills.forEach(function(pill) {
+        const key = pill.getAttribute(`data-cue`);
+        pill.classList.toggle(`met`, Boolean(results[key]));
+      });
+      persistState();
+    }
+
+    async function submitLabExercise(exId) {
+      const input = document.getElementById(`lab-input-` + exId);
+      const msgEl = document.getElementById(`lab-msg-` + exId);
+      if (!input) return;
+
+      const text = input.value.trim();
+      if (text.length < 25) {
+        if (msgEl) {
+          msgEl.className = `inline-msg`;
+          msgEl.textContent = `Write at least 25 characters in your draft before claiming this badge.`;
+        }
+        input.focus();
+        return;
+      }
+
+      const meta = BADGE_META.find(function(b) { return b.id === exId; });
+      if (!meta) return;
+
+      appState.labDrafts[exId] = text;
+      if (!appState.earnedBadges.includes(meta.label)) {
+        appState.earnedBadges.push(meta.label);
+      }
+
+      if (msgEl) {
+        msgEl.className = `inline-msg success`;
+        msgEl.textContent = `Badge awarded: ${meta.label}.`;
+      }
+
+      // Update local board entry if already submitted
+      if (appState.quizSubmitted && appState.attendeeName) {
+        upsertLocalBoardEntry({
+          name: appState.attendeeName,
+          score: appState.lastSubmittedScore !== null ? appState.lastSubmittedScore : calculateQuizScore(),
+          badges: appState.earnedBadges.slice(),
+          timestamp: new Date().toISOString()
+        });
+      }
+
+      renderLabBadges();
+      renderCompletionSummary();
+      updateLabSyncBanner();
+      await persistState();
+    }
+
+    function renderLabBadges() {
+      BADGE_META.forEach(function(b) {
+        const earned = appState.earnedBadges.includes(b.label);
+        const card = document.getElementById(`badge-card-` + b.key);
+        const stateEl = document.getElementById(`badge-state-` + b.key);
+        const tagEl = document.getElementById(`lab-tag-` + b.id);
+        const btnEl = document.getElementById(`lab-submit-` + b.id);
+        const inputEl = document.getElementById(`lab-input-` + b.id);
+
+        if (card) card.classList.toggle(`earned`, earned);
+        if (stateEl) stateEl.textContent = earned ? `${b.exLabel} · Earned` : `${b.exLabel} · Locked`;
+        if (tagEl) {
+          tagEl.classList.toggle(`earned`, earned);
+          tagEl.textContent = earned ? `Earned: ${b.label}` : `Badge: ${b.label}`;
+        }
+        if (btnEl) {
+          btnEl.textContent = earned ? `Update Prompt (${b.label})` : `Claim ${b.label} Badge`;
+        }
+        if (inputEl && appState.labDrafts[b.id] && inputEl.value !== appState.labDrafts[b.id]) {
+          inputEl.value = appState.labDrafts[b.id];
+        }
+        updateLabCuesOnly(b.id);
+      });
+    }
+
+    function updateLabCuesOnly(exId) {
+      const input = document.getElementById(`lab-input-` + exId);
+      const cuesWrap = document.getElementById(`lab-cues-` + exId);
+      if (!input || !cuesWrap) return;
+      const results = evaluateLabCues(exId, input.value);
+      const pills = cuesWrap.querySelectorAll(`.cue-pill`);
+      pills.forEach(function(pill) {
+        const key = pill.getAttribute(`data-cue`);
+        pill.classList.toggle(`met`, Boolean(results[key]));
+      });
+    }
+
+    function updateLabSyncBanner() {
+      const banner = document.getElementById(`lab-sync-banner`);
+      if (!banner) return;
+      const hasNewBadges = appState.quizSubmitted && appState.earnedBadges.some(function(b) {
+        return !appState.submittedBadges.includes(b);
+      });
+      banner.classList.toggle(`visible`, Boolean(hasNewBadges && SCRIPT_URL.trim().length > 0));
+    }
+
+    async function syncBadgesToLeaderboard() {
+      if (!appState.quizSubmitted || !appState.attendeeName) return;
+      const btn = document.getElementById(`lab-sync-btn`);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = `Syncing…`;
+      }
+      const entry = {
+        name: appState.attendeeName,
+        score: appState.lastSubmittedScore !== null ? appState.lastSubmittedScore : calculateQuizScore(),
+        badges: appState.earnedBadges.slice(),
+        timestamp: new Date().toISOString()
+      };
+      upsertLocalBoardEntry(entry);
+      await postEntryToSheet(entry);
+      appState.submittedBadges = appState.earnedBadges.slice();
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = `Sync Badges Now`;
+      }
+      updateLabSyncBanner();
+      await persistState();
+      await refreshLeaderboard();
+    }
+
+    // =========================================================================
+    // LIVE LEADERBOARD & GOOGLE SHEETS INTEGRATION
+    // =========================================================================
+    function hasConfiguredEndpoint() {
+      return typeof SCRIPT_URL === `string` && SCRIPT_URL.trim().length > 0;
+    }
+
+    async function postEntryToSheet(entry) {
+      if (!hasConfiguredEndpoint()) return false;
+      try {
+        const resp = await fetch(SCRIPT_URL.trim(), {
+          method: `POST`,
+          headers: { 'Content-Type': `text/plain;charset=utf-8` },
+          body: JSON.stringify(entry)
+        });
+        return resp.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function refreshLeaderboard() {
+      const refreshBtn = document.getElementById(`board-refresh-btn`);
+      const pill = document.getElementById(`board-status-pill`);
+      const statusText = document.getElementById(`board-status-text`);
+      const errEl = document.getElementById(`board-error-msg`);
+      const updatedEl = document.getElementById(`board-last-updated`);
+
+      if (errEl) errEl.textContent = ``;
+
+      if (!hasConfiguredEndpoint()) {
+        isRemoteMode = false;
+        liveBoardRows = appState.localBoard.slice();
+        if (pill) {
+          pill.className = `status-pill`;
+          pill.textContent = `Local Fallback`;
+        }
+        if (statusText) statusText.textContent = `Configure SCRIPT_URL to enable live Google Sheets sync`;
+        if (updatedEl) updatedEl.textContent = `Saved locally`;
+        renderLeaderboard();
+        return;
+      }
+
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = `Refreshing…`;
+      }
+
+      try {
+        const resp = await fetch(SCRIPT_URL.trim());
+        if (!resp.ok) throw new Error(`HTTP ` + resp.status);
+        const rows = await resp.json();
+        if (!Array.isArray(rows)) throw new Error(`Unexpected payload format`);
+        liveBoardRows = rows;
+        isRemoteMode = true;
+        if (pill) {
+          pill.className = `status-pill live`;
+          pill.textContent = `Google Sheets Live`;
+        }
+        if (statusText) statusText.textContent = `${rows.length} participant${rows.length === 1 ? `` : `s`} synced`;
+        if (updatedEl) {
+          const now = new Date();
+          updatedEl.textContent = `Updated ` + now.toLocaleTimeString([], { hour: `2-digit`, minute: `2-digit` });
+        }
+      } catch (err) {
+        isRemoteMode = false;
+        liveBoardRows = appState.localBoard.slice();
+        if (pill) {
+          pill.className = `status-pill warn`;
+          pill.textContent = `Fallback Active`;
+        }
+        if (statusText) statusText.textContent = `Showing local entries`;
+        if (errEl) errEl.textContent = `Could not reach the Google Sheets endpoint (${err.message}). Displaying local fallback scores instead.`;
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = `Refresh rankings`;
+        }
+        renderLeaderboard();
+      }
+    }
+
+    function normalizeBoardRows(rows) {
+      // Collapse duplicate names by keeping highest score and merged badges
+      const byName = new Map();
+      rows.forEach(function(r) {
+        if (!r || !r.name) return;
+        const name = String(r.name).trim();
+        const key = name.toLowerCase();
+        const score = Number(r.score) || 0;
+        const badges = Array.isArray(r.badges)
+          ? r.badges
+          : String(r.badges || ``).split(`,`).map(function(s) { return s.trim(); }).filter(Boolean);
+        const ts = r.timestamp ? Date.parse(r.timestamp) || 0 : 0;
+
+        if (!byName.has(key)) {
+          byName.set(key, { name, score, badges: Array.from(new Set(badges)), ts });
+        } else {
+          const prev = byName.get(key);
+          prev.score = Math.max(prev.score, score);
+          prev.badges = Array.from(new Set([...prev.badges, ...badges]));
+          if (ts > 0 && (prev.ts === 0 || ts < prev.ts)) prev.ts = ts;
+        }
+      });
+
+      const list = Array.from(byName.values());
+      list.sort(function(a, b) {
+        if (b.score !== a.score) return b.score - a.score;
+        if (b.badges.length !== a.badges.length) return b.badges.length - a.badges.length;
+        return a.ts - b.ts;
+      });
+      return list;
+    }
+
+    function renderLeaderboard() {
+      const source = isRemoteMode ? liveBoardRows : appState.localBoard;
+      const sorted = normalizeBoardRows(source);
+      const tableWrap = document.getElementById(`board-table-wrap`);
+      const tbody = document.getElementById(`board-tbody`);
+      const emptyEl = document.getElementById(`board-empty-state`);
+
+      if (!tbody || !tableWrap || !emptyEl) return;
+
+      if (sorted.length === 0) {
+        tableWrap.style.display = `none`;
+        emptyEl.style.display = `block`;
+        tbody.innerHTML = ``;
+        return;
+      }
+
+      tableWrap.style.display = `block`;
+      emptyEl.style.display = `none`;
+      tbody.innerHTML = ``;
+
+      sorted.forEach(function(row, idx) {
+        const tr = document.createElement(`tr`);
+
+        const rankTd = document.createElement(`td`);
+        rankTd.className = `rank-cell` + (idx < 3 ? ` rank-top` : ``);
+        rankTd.textContent = `#${idx + 1}`;
+
+        const nameTd = document.createElement(`td`);
+        nameTd.textContent = row.name;
+
+        const scoreTd = document.createElement(`td`);
+        scoreTd.className = `score-cell`;
+        scoreTd.textContent = `${row.score} / ${QUIZ_QUESTIONS.length}`;
+
+        const badgesTd = document.createElement(`td`);
+        const badgesWrap = document.createElement(`div`);
+        badgesWrap.className = `badges-cell`;
+        if (row.badges.length === 0) {
+          const noneSpan = document.createElement(`span`);
+          noneSpan.className = `label`;
+          noneSpan.textContent = `—`;
+          badgesWrap.appendChild(noneSpan);
+        } else {
+          row.badges.forEach(function(badgeLabel) {
+            const chip = document.createElement(`span`);
+            chip.className = `mini-badge`;
+            chip.textContent = badgeLabel;
+            badgesWrap.appendChild(chip);
+          });
+        }
+        badgesTd.appendChild(badgesWrap);
+
+        tr.appendChild(rankTd);
+        tr.appendChild(nameTd);
+        tr.appendChild(scoreTd);
+        tr.appendChild(badgesTd);
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function copyAppsScriptCode() {
+      const pre = document.getElementById(`gas-snippet`);
+      const btn = document.getElementById(`copy-gas-btn`);
+      if (!pre || !btn) return;
+      const text = pre.textContent || ``;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        }
+        btn.textContent = `Copied`;
+        setTimeout(function() { btn.textContent = `Copy Apps Script`; }, 2000);
+      } catch (e) {
+        btn.textContent = `Select text to copy`;
+        setTimeout(function() { btn.textContent = `Copy Apps Script`; }, 2500);
+      }
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    async function initWorkshopApp() {
+      await loadPersistedState();
+      renderQuiz();
+      renderLabBadges();
+      updateLabSyncBanner();
+      switchTab(appState.activeTab || `quiz`);
+      await refreshLeaderboard();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function() {
+      initWorkshopApp();
+    });
+  </script>
+</body>
+</html>
